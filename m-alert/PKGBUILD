@@ -11,10 +11,10 @@
 #
 # Mise à jour : _commit = commit du tag vX.Y.Z (`git ls-remote` le donne), pkgver,
 # pkgrel, puis la première somme de sha256sums (`makepkg -g` l'affiche).
-_commit=698e0ac337eb4c740045a2e4e81cd2d6b1a9dd49
+_commit=c0a4e371ef79a5246b28c525c08e037db7950b91
 pkgname=m-alert
 pkgver=3.3.1
-pkgrel=5
+pkgrel=6
 pkgdesc="Alertes météo en temps réel par département, avec la carte de vigilance Météo-France"
 arch=('any')
 url="https://github.com/malik05051/M-Alert"
@@ -28,7 +28,7 @@ install=m-alert.install
 source=("$pkgname-$pkgver-${_commit:0:7}.tar.gz::$url/archive/$_commit.tar.gz"
         "m-alert.sh"
         "m-alert.desktop")
-sha256sums=('4c3f0d4e34a2aa0d0d5edf9a0839601776d339a70d3a09596f62f7353f1eea17'
+sha256sums=('4716148b78ed380df83b7c5700326be58de2e8704ac74247050c25ad5e018135'
             'b5e5c194082e6cefa57f679a1da62a04de4a691f3065b1d3b43ee527faab9d2b'
             'daad6ae061b5c08c33024be8f16ef0585f85c5376468ce97d4e6b783edd83193')
 
