@@ -64,8 +64,9 @@ package in the release, keeping the newest version of each.
 
 ## Managing packages
 
-Step-by-step instructions for updating the Limine fork and publishing any
-package are in [WORKFLOW_HELP.md](WORKFLOW_HELP.md).
+Step-by-step instructions for updating the Limine fork, publishing any
+package, and running the workflows by hand are in
+[WORKFLOW_HELP.md](WORKFLOW_HELP.md). AI agents follow [AGENTS.md](AGENTS.md).
 
 Everything is done from GitHub: pushes to this repository, the
 [`repo` release](https://github.com/malik05051/malik05-repo/releases/tag/repo)'s
