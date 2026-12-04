@@ -90,6 +90,7 @@ collide with:
 | `common/lib/tpm.c`, `tpm.h` | Tagged measurements and PCR bank reporting |
 | `common/lib/dropin.c`, `hii.c`, `uki.c`, `pe.c` | Drop-in drivers, keyboard layout, UKI profiles |
 | `checks/cases/uefi.py`, `tpm.py` | The fork's expected `LoaderFeatures` and SMBIOS prompts |
+| `AGENTS.md` | The "This fork: Limine-extra" section at the end, for AI agents |
 
 ### A merge you already did
 
@@ -190,9 +191,14 @@ git push
 
 If limine-entry-tool (or limine-mkinitcpio-hook) is installed, its hook then
 copies the new loader to the ESP and runs the signing your setup is configured
-for. Without it, copy `/usr/share/limine/BOOTX64.EFI` to the ESP yourself. With Secure Boot on,
-run `sudo sbctl verify` before rebooting. After the reboot,
-`bootctl status` shows the new version.
+for, enrolling the config's hash if `ENABLE_ENROLL_LIMINE_CONFIG=yes` is set
+in `/etc/default/limine`. Without it, copy `/usr/share/limine/BOOTX64.EFI` to
+the ESP yourself. With Secure Boot on, run `sudo sbctl verify` before
+rebooting. After the reboot, `bootctl status` shows the new version.
+
+With Secure Boot on and the hash enrolled, Limine hides the editor (`E`) on
+purpose; change the kernel command line in `/etc/default/limine` and run
+`sudo limine-update` instead.
 
 ## Other packages
 
@@ -224,6 +230,144 @@ does not update.
   here, also delete its directory, or the next push brings it back.
 - **Roll back:** delete the newer files from the `repo` release, then run
   **Reindex the repository database**.
+
+## Controlling the workflows by hand
+
+Every workflow can be driven from the **Actions** tab of its repository, or
+from a terminal with `gh` (`sudo pacman -S github-cli`, then `gh auth login`
+once). The `gh` commands below work from any directory.
+
+### This repository's workflows
+
+| Workflow | Runs | By hand |
+| --- | --- | --- |
+| Build and publish packages (`build.yml`) | On every push to `main` | Rebuilds and republishes every package, e.g. after a failed run that was not your fault |
+| Reindex the repository database (`reindex.yml`) | Only by hand | After uploading packages yourself, or to rebuild a database that went wrong |
+| Remove a package (`remove.yml`) | Only by hand | Takes one package out of the database, and its files out of the release unless told not to |
+
+In the web page: **Actions**, pick the workflow on the left, **Run workflow**,
+then the green **Run workflow** button. With `gh`:
+
+```console
+gh workflow run build.yml -R malik05051/malik05-repo
+gh workflow run reindex.yml -R malik05051/malik05-repo
+gh workflow run remove.yml -R malik05051/malik05-repo -f package=neuralscreen-debug -f delete_files=true
+```
+
+### Following, re-running, and stopping a run
+
+```console
+gh run list -R malik05051/malik05-repo -L 5
+gh run watch <run id> -R malik05051/malik05-repo
+gh run view <run id> -R malik05051/malik05-repo --log-failed
+gh run rerun <run id> -R malik05051/malik05-repo --failed
+gh run cancel <run id> -R malik05051/malik05-repo
+```
+
+`gh run list` gives the run ids. In the web page, open the run: **Re-run
+jobs** and **Cancel workflow run** are at the top right.
+
+Cancel a build only before its **Publish** step starts. A run cancelled
+during **Publish** can leave packages uploaded with the old database; run the
+build again to finish it.
+
+### Pushing without building
+
+Put `[skip ci]` anywhere in the commit message and the push starts no build,
+for instance to fix a typo in the README:
+
+```console
+git commit -m "README.md: Fix a typo [skip ci]"
+```
+
+Do not use it for a `PKGBUILD` change: that package would not be published
+until the next build.
+
+### Stopping all builds for a while
+
+```console
+gh workflow disable build.yml -R malik05051/malik05-repo
+gh workflow enable build.yml -R malik05051/malik05-repo
+```
+
+In the web page: **Actions**, **Build and publish packages**, the `...` menu,
+**Disable workflow**. Pushes while it is disabled build nothing; run it by
+hand once it is enabled again.
+
+### Limine-extra's workflows
+
+| Workflow | Runs | By hand |
+| --- | --- | --- |
+| Run the checks (`run_checks.yml`) | On every push and pull request | Re-run a failed run from its page |
+| Release (`release.yml`) | On every pushed `v*` tag | Builds the binary release for a tag again |
+
+```console
+gh workflow run release.yml -R malik05051/Limine-extra -f tag=v12.11.1-extra
+```
+
+The pacman package does not depend on either: it builds from the tag itself.
+
+### Looking at and cleaning up the release
+
+```console
+gh release view repo -R malik05051/malik05-repo --json assets --jq '.assets[].name'
+gh release download repo -R malik05051/malik05-repo -p 'limine-extra-*'
+gh release delete-asset repo <file name> -R malik05051/malik05-repo -y
+```
+
+After deleting packages from the release, run **Reindex the repository
+database**, or the database still offers what was deleted.
+
+## Publishing when the build workflow cannot
+
+If GitHub Actions is down, or a package only builds on your machine, build it
+yourself and let the reindex sign and index it. This needs no key on your
+machine.
+
+1. Change the `PKGBUILD` and build it:
+
+   ```console
+   cd malik05-repo/<package>
+   makepkg -s
+   ```
+
+2. Upload the package, and commit the `PKGBUILD` change without starting a
+   build, so the next build does not undo it:
+
+   ```console
+   gh release upload repo *.pkg.tar.zst -R malik05051/malik05-repo --clobber
+   git commit -am "<package>: Update to <version> [skip ci]"
+   git push
+   ```
+
+3. Run **Reindex the repository database** and wait for it to go green. It
+   signs the uploaded package and puts it in the database.
+
+### Without GitHub Actions at all
+
+This needs the signing key in your own GPG keyring. Never paste it anywhere to
+get it there. Run it in bash (`bash` first, if you are in fish), in an empty
+directory holding the packages you built:
+
+```console
+key=9EB820E32291639E0E8A8516B6B763F6A4C101F8
+gh release download repo -R malik05051/malik05-repo \
+    -p malik05.db.tar.gz -p malik05.files.tar.gz
+# GitHub turns the epoch's ':' into '.'; rename first so the database agrees.
+for f in *:*.pkg.tar.zst; do [ -e "$f" ] && mv "$f" "${f//:/.}"; done
+for f in *.pkg.tar.zst; do gpg --detach-sign --no-armor -u "$key" "$f"; done
+repo-add --sign --key "$key" malik05.db.tar.gz *.pkg.tar.zst
+# repo-add makes these symlinks, which a release cannot hold.
+for n in db files; do
+    rm -f malik05.$n malik05.$n.sig
+    cp malik05.$n.tar.gz malik05.$n
+    cp malik05.$n.tar.gz.sig malik05.$n.sig
+done
+rm -f *.old *.old.sig
+gh release upload repo * -R malik05051/malik05-repo --clobber
+```
+
+Then commit the `PKGBUILD` change with `[skip ci]` as in step 2 above.
 
 ## When the update does not show up
 
