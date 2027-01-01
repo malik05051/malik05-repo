@@ -11,7 +11,7 @@
 #
 # Mise à jour : _commit = commit du tag vX.Y.Z (`git ls-remote` le donne), pkgver,
 # pkgrel, puis la première somme de sha256sums (`makepkg -g` l'affiche).
-_commit=511e5e8e134b126cc07e3892d9a1fdb3edc8e361
+_commit=511e5e8fc8bd9ce375191e66f2994c402f41a72f
 pkgname=m-alert
 pkgver=3.5.0
 pkgrel=6
