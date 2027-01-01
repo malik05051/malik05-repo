@@ -11,7 +11,7 @@
 #
 # Mise à jour : _commit = commit du tag vX.Y.Z (`git ls-remote` le donne), pkgver,
 # pkgrel, puis la première somme de sha256sums (`makepkg -g` l'affiche).
-_commit=fdd596431cfb8cbd4fad0d2f02a85505a6b26d9f
+_commit=4e7a34b355add0b53937b021351fd8dcf1385ff7
 pkgname=m-alert
 pkgver=3.5.0
 pkgrel=4
@@ -28,7 +28,7 @@ install=m-alert.install
 source=("$pkgname-$pkgver-${_commit:0:7}.tar.gz::$url/archive/$_commit.tar.gz"
         "m-alert.sh"
         "m-alert.desktop")
-sha256sums=('899e448f4d5c2545252ecc7e646bffa9bc5bf858c036018a6c76747f2b6efb6c'
+sha256sums=('191850fda41a79df52d3f4530661945c94b7e7f06b9a9b7016f378d4bd4d086e'
             'b5e5c194082e6cefa57f679a1da62a04de4a691f3065b1d3b43ee527faab9d2b'
             'daad6ae061b5c08c33024be8f16ef0585f85c5376468ce97d4e6b783edd83193')
 
